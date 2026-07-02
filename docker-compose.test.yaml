@@ -1,0 +1,51 @@
+# docker-compose.test.yml
+services:
+  db_test:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: test_assignment_test
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d test_assignment_test -h localhost || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - app-network
+  
+  elasticsearch:
+    image: elasticsearch:8.11.0
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - app-network
+
+  tests:
+    build: .
+    command: sh -c "pytest app/tests -v"
+    environment:
+      PYTHONPATH: /app
+      MODE: TEST
+    env_file:
+      - .env
+    depends_on:
+      db_test:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: "no"
+
+networks:
+  app-network:
+    driver: bridge
