@@ -65,7 +65,7 @@ MODE=DEV
 ### 3. Поднять контейнеры
 
 ```bash
-docker compose up -d
+docker compose up --build -d
 ```
 
 ### 4. Открыть приложение
